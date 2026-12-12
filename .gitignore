@@ -1,0 +1,51 @@
+/target/
+/dist/
+*.pair
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.mobileprovision
+credentials.json
+service-account*.json
+secrets/
+.secrets/
+# Local dependencies and generated output
+node_modules/
+.venv/
+venv/
+__pycache__/
+.DS_Store
+
+# Generated output and local tool state
+dist/
+build/
+.next/
+coverage/
+playwright-report/
+test-results/
+.turbo/
+*.tsbuildinfo
+*.log
+.claude/settings.local.json
+.claude/*.local.*
+
+# Credential bundles and local scratch services
+*service-account*.json
+google-services.json
+*.jks
+*.keystore
+.tmp-server/
+
+# Local assistant and temporary service state
+.tmp-webrtc/
+.claude/
+.codex/
+.agents/
+CLAUDE.md
