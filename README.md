@@ -1,60 +1,136 @@
+<div align="center">
+
+<!-- Add the project logo here when the asset is ready. -->
+
 # Seamless
 
-Нативные клиенты для общей мыши и обмена файлами между Mac и Windows в одной локальной сети. На обоих компьютерах можно отправлять и принимать файлы. Общее ядро написано на Rust, интерфейс Windows использует C и Win32, интерфейс macOS — Objective-C и AppKit.
+**Mouse sharing, drag-and-drop file transfer and remote app windows between macOS and Windows.**
 
-## Первый запуск
+[Getting started](#getting-started) · [Features](#features) · [Build from source](#build-from-source)
 
-1. Откройте Seamless-0.10.0.app на Mac и Seamless-0.10.0.exe на компьютере с Windows. Если система запросит доступ к локальной сети, разрешите его для сети, в которой находятся оба компьютера.
-2. Подождите, пока внизу окна появится «Подключено» с именем соседа. Два новых клиента в одной локальной сети сами создают пару, когда каждый видит единственное подходящее устройство другой платформы. Если кандидатов несколько, выберите нужный компьютер в меню шестерёнки.
-3. Перетащите файл или папку из Finder или Проводника в окно Seamless. Дождитесь сообщения «Доставлен». На втором компьютере кнопка «Входящие» откроет папку Downloads/Seamless в домашнем каталоге.
+<img alt="macOS" src="https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white">
+<img alt="Windows" src="https://img.shields.io/badge/Windows-0078D4">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-CE422B?logo=rust&logoColor=white">
 
-Первое автоматическое подключение рассчитано на доверенную локальную сеть. Клиенты запоминают ключи друг друга и восстанавливают связь при изменении IP. Старая пара сохраняет общий ключ. Чтобы сменить соседа, откройте настройки и выберите «Забыть устройство». Забытый компьютер можно снова выбрать вручную. Для поиска нужен UDP, для передачи — TCP на порту 42761. Если сеть блокирует широковещательные запросы, можно задать SEAMLESS_PEER с IPv4-адресом соседа перед запуском.
+</div>
 
-## Общая мышь
+<!-- Add a recording of the cursor crossing between two computers and a file being dropped on the other desktop.
+![Seamless demo](docs/screenshots/demo.gif)
+-->
 
-Для управления мышью запустите версию 0.10.0 на обоих компьютерах. В верхней части каждого окна укажите, где стоит сосед относительно **этого** экрана. Если Mac стоит справа от Windows, на Windows выберите «Сосед справа», на Mac — «Сосед слева». Расположение запоминается. На Mac при первом включении разрешите Seamless управление в системных настройках «Конфиденциальность и безопасность → Универсальный доступ». Если macOS отдельно запросит мониторинг ввода, разрешите его. Переоткройте приложение, если этого потребует система, и снова выберите сторону.
+Seamless connects a Mac and a Windows PC on the same local network. Move the mouse past the edge of your screen to control the other computer. Drag a file across the same edge to copy it, or send an application window to the other display and work with it remotely.
 
-Подведите мышь к внешнему краю основного экрана без зажатых кнопок. На соседнем компьютере можно нажимать левую, правую и среднюю кнопки, делать двойной щелчок, прокручивать и перетаскивать объекты внутри его рабочего стола. Курсор входит на той же относительной высоте или ширине. Для возврата пересеките ту же границу в обратную сторону без зажатых кнопок или нажмите Esc на любом компьютере. При разрыве связи или отсутствии ответа сессия завершается, приёмник отпускает нажатые кнопки. Выбор «Мышь выключена» отключает оба направления на этом устройстве.
+Both computers can send and receive files. The clients are native desktop applications written in C and Objective-C, with a shared Rust core.
 
-В этой версии переход связывает основные дисплеи. Экран блокировки, защищённый рабочий стол Windows и приложения, требующие повышенных прав, не входят в поддерживаемый сценарий. Клавиатура работает локально.
+## Features
 
-## Передача
+| Feature | Behavior |
+| --- | --- |
+| Mouse sharing | Use one mouse on both computers. Click, scroll and drag on the remote desktop. |
+| Cross-platform file sharing | Copy files and folders between Finder and Windows File Explorer by dragging them across the screen edge. |
+| Remote window streaming | View and control an individual application window on the other computer. |
+| File inbox | Drop files into the app to send them to the receiving computer's Downloads folder. |
+| Local network discovery | Find compatible devices and reconnect to a previously paired computer. |
+| Encrypted connections | Paired clients use the Noise protocol with X25519 and ChaCha20-Poly1305. |
 
-Новая пара согласует общий ключ с помощью X25519 и HKDF-SHA256. До первого закрепления ключей клиенты проверяют взаимный выбор и подтверждение HMAC на свежий запрос. В последующих соединениях ключ используется в Noise NNpsk0 с X25519 и ChaCha20-Poly1305. Содержимое файла передаётся блоками по 32 КиБ. Приёмник записывает временный файл, публикует его после завершения передачи и отправляет подтверждение. Если имя занято, приёмник выбирает первый свободный номер перед расширением: «Отчёт.pdf», «Отчёт (1).pdf», «Отчёт (2).pdf». Это работает и при одновременных передачах.
+## Getting started
 
-### Перетаскивание через край экрана
+Run matching versions of the client on both computers. For v0.11.0, the builds are:
 
-Выделите файлы или папки в Finder или Проводнике. Удерживая левую кнопку, перетащите их через настроенный край. Когда на соседнем экране появится иконка файла, отпустите кнопку на свободном месте в открытой папке или на рабочем столе. Оригиналы останутся на месте. Жест работает и в обратную сторону той же мышью. Например, мышью Windows можно зайти на Mac, взять файл в Finder и вернуть его через край в папку Проводника.
+- macOS: `Seamless-0.11.0.app`
+- Windows: `Seamless-0.11.0.exe`
 
-Esc отменяет перетаскивание до отпускания кнопки. За один жест можно скопировать до 64 выбранных файлов и папок. Папки сохраняют вложенность и пустые каталоги. Символические ссылки и точки повторной обработки Windows пропускаются. Если имя папки занято, рядом создаётся отдельная копия с суффиксом « (1)». Для отправки в «Входящие» по-прежнему можно перетащить файл в окно Seamless.
+See [Build from source](#build-from-source) if you need to compile the clients.
 
-### Окно на соседнем компьютере
+1. Open both apps while connected to the same trusted local network. Grant local network access if requested.
+2. Wait for the connected status. Two new clients pair automatically if each finds only one eligible device on the other platform. Select the peer manually in Settings if more than one device is available.
+3. Set the position of the other computer in each app. If the Mac is on the right, select the right-hand neighbor on Windows and the left-hand neighbor on macOS.
+4. On macOS, grant Accessibility permission in System Settings → Privacy & Security. Grant Input Monitoring if requested and restart the app if the system requires it.
 
-Включите Seamless на обоих устройствах. Потяните окно приложения за заголовок к настроенному краю и отпустите. Для игры без заголовка или развёрнутого окна нажмите **Alt + Shift + F10** на Windows или **Option + Shift + F10** на Mac с активным приложением. Повторное нажатие на источнике или закрытие окна просмотра завершает сеанс.
+## Using the app
 
-В окне просмотра доступны мышь, прокрутка и клавиатура. Передаётся одно окно, до 1280 пикселей по длинной стороне и до 25 кадров/с. Игры с эксклюзивным полноэкранным выводом, защищённое видео и приложения, принимающие только аппаратный ввод, могут потребовать оконный режим или не поддерживаться.
+### Mouse sharing
 
-Для отправки с Mac требуется macOS 13 или новее и доступ к записи экрана. На macOS 14.2 и новее Seamless может перенаправить звук активного аудиопроцесса и его дочерних процессов через Core Audio и вернуть локальное воспроизведение при закрытии сеанса. На Windows начиная со сборки 20348 передаётся копия звука приложения. Несколько окон одного приложения могут использовать общий звук.
+Move the cursor past the configured edge of the primary display with all mouse buttons released. The cursor appears at the corresponding position on the other screen.
 
-## Сборка
+You can left-click, right-click, middle-click, double-click, scroll and drag objects on the remote desktop. To return, cross the screen edge in the opposite direction or press Esc on either computer. If the connection drops, the receiving client releases any pressed buttons.
 
-На macOS установите Rust и инструменты командной строки Xcode. Запустите из корня проекта:
+Select the mouse-off option in Settings to disable mouse sharing on that device.
+
+### Drag-and-drop file transfer
+
+<!-- ![File transfer between Finder and Windows File Explorer](docs/screenshots/file-transfer.png) -->
+
+Select files or folders in Finder or File Explorer. Hold the left mouse button, drag the selection across the screen edge, then drop it onto the desktop or into an open folder on the other computer.
+
+- Transfers work in both directions, including when using the mouse from the other computer.
+- Each gesture supports up to 64 selected files and folders.
+- Files are copied. The originals stay in place.
+- Nested folders and empty directories are preserved. Symbolic links and Windows reparse points are skipped.
+- Press Esc before releasing the mouse button to cancel the transfer.
+
+As an alternative, drop files into the app window. The receiver stores them in `Downloads/Seamless` in the user's home directory.
+
+### Remote application windows
+
+<!-- ![An application window streamed between macOS and Windows](docs/screenshots/window-streaming.png) -->
+
+Drag an application window by its title bar toward the configured screen edge and release it. A remote view opens on the other computer, with mouse and keyboard input forwarded to the original app.
+
+For a maximized window or an app without a title bar, use the shortcut while it is active:
+
+| Windows | macOS |
+| --- | --- |
+| `Alt + Shift + F10` | `Option + Shift + F10` |
+
+The application stays running on the source computer. Only its window is streamed. Close the remote view or press the shortcut again on the source to end the session.
+
+Window streaming supports up to 1280 pixels on the longest side at up to 25 FPS. Audio redirection is available on supported operating system versions.
+
+## Network and security
+
+Device discovery uses UDP. Transfers use TCP port 42761. If broadcast discovery is blocked, set the `SEAMLESS_PEER` environment variable to the other computer's IPv4 address before launching the client.
+
+Automatic pairing is intended for trusted local networks. The first pairing derives a shared key using X25519 and HKDF-SHA256, with mutual selection and HMAC confirmation. Subsequent sessions use Noise NNpsk0 with X25519 and ChaCha20-Poly1305.
+
+The clients remember peer keys and reconnect after IP address changes. To connect a different device, forget the current peer in Settings.
+
+Files are sent in 32 KiB chunks and written to temporary files before the receiver acknowledges delivery. If a name is taken, the receiver adds a numbered suffix instead of overwriting an existing file.
+
+## Compatibility
+
+- Mouse sharing currently works between the primary displays. The keyboard stays local outside remote window sessions.
+- Windows lock screens, secure desktops and elevated applications are outside the supported mouse-sharing scenario.
+- Streaming windows from a Mac requires macOS 13 or later and Screen Recording permission.
+- macOS audio redirection requires macOS 14.2 or later. Windows application audio capture requires build 20348 or later.
+- Exclusive fullscreen games, protected video and applications requiring hardware-only input may need windowed mode or may be unsupported. Audio can resume on the source if muting it interrupts capture.
+
+## Build from source
+
+The clients share a Rust core. The macOS interface uses Objective-C and AppKit; the Windows interface uses C and Win32.
+
+### macOS
+
+Requirements: Rust, Xcode command-line tools and Python 3.
+
+From the project root:
 
 ```sh
 ./scripts/package-mac.sh
 ```
 
-Приложение появится в dist/Seamless-<версия>.app с локальной подписью. Для переноса на другой Mac рядом создаётся архив Seamless-<версия>-macOS.zip. Архитектура соответствует активной цели компилятора.
+The script generates a locally signed `dist/Seamless-<version>.app` and a macOS ZIP archive. The build architecture follows the active compiler target.
 
-Для упаковки нужен Python 3. На Windows используйте Rust с MSVC и Visual Studio Build Tools с компонентами C++ и Windows SDK:
+### Windows
+
+Requirements: Rust with the MSVC toolchain, Visual Studio Build Tools with C++ and Windows SDK components, and Python 3.
 
 ```powershell
 py -3 scripts/package.py
 ```
 
-Клиент появится в dist/Seamless-<версия>.exe. Упаковщик берёт версию из Cargo.toml для обеих платформ.
+The executable is written to `dist/Seamless-<version>.exe`. Both build scripts read the version from `Cargo.toml`.
 
+## Feedback
 
-## Screenshots
-
-<!-- Add screenshots to docs/screenshots/ and link them here. -->
+For bugs and feature requests, open an issue. Include the client version, both operating system versions, steps to reproduce and relevant logs with private information removed.
