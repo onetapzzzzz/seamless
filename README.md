@@ -106,6 +106,7 @@ The script writes a versioned `.exe` to `dist/`.
 ---
 
 <a name="russian"></a>
+<div align="center">
 
 ## Русский
 
@@ -120,6 +121,7 @@ The script writes a versioned `.exe` to `dist/`.
 [Что нового](#ru-changes) · [Сеть](#ru-network) · [Сообщить об ошибке](#ru-feedback) · [English](#english)
 
 <a name="ru-setup"></a>
+</div>
 
 ### Как подключить два компьютера
 
