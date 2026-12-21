@@ -20,6 +20,7 @@
 [What’s new](#en-changes) · [Network](#en-network) · [Report a bug](#en-feedback) · [Русский](#russian)
 
 <a name="en-setup"></a>
+</div>
 
 ### Set up two computers
 
